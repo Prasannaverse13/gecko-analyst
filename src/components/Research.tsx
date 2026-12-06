@@ -61,9 +61,11 @@ export function Research() {
     const body = `${done.mint}\n${memo.text}\n${facts.map((f) => `${f.id}|${f.label}|${f.value}`).join("\n")}`;
     const hash = await sha256Hex(body);
     const m: SavedMemo = { id: hash.slice(0, 12), at: Date.now(), mint: done.mint, symbol: done.symbol, name: done.name, image: done.image, text: memo.text, mode: memo.mode, facts: facts.map(({ id, label, value, endpoint }) => ({ id, label, value, endpoint })), score: done.score.value, band: done.score.band, hash };
-    saveMemos(address, [m, ...loadMemos(address).filter((x) => x.id !== m.id)]);
-    setSaved(m);
-    toast("Memo saved");
+    try {
+      await saveMemos(address, [m, ...(await loadMemos(address)).filter((x) => x.id !== m.id)]);
+      setSaved(m);
+      toast("Memo saved");
+    } catch (e: any) { toast(e.message || "Could not save the memo", true); }
   }
 
   async function anchor() {
@@ -74,7 +76,7 @@ export function Research() {
       const { tx } = await api<{ tx: string }>("/api/analyst/anchor", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ hash: saved.hash, mint: saved.mint }) });
       const sig = await w.signAndSendTransaction(b64ToBytes(tx));
       const next = { ...saved, anchor: sig };
-      saveMemos(address, [next, ...loadMemos(address).filter((x) => x.id !== next.id)]);
+      await saveMemos(address, [next, ...(await loadMemos(address)).filter((x) => x.id !== next.id)]);
       setSaved(next);
       toast("Memo hash written to Solana");
     } catch (e: any) {

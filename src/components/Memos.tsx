@@ -18,14 +18,15 @@ export function Memos() {
   const [list, setList] = useState<SavedMemo[]>([]);
   const [open, setOpen] = useState<SavedMemo | null>(null);
   const [verified, setVerified] = useState<string>("");
-  useEffect(() => { setList(loadMemos(address)); }, [address]);
+  const [err, setErr] = useState("");
+  useEffect(() => { loadMemos(address).then(setList).catch((e) => setErr(e.message)); }, [address]);
   const known = useMemo(() => new Set(open?.facts.map((f) => f.id) || []), [open]);
 
   async function verify(m: SavedMemo) {
     const body = `${m.mint}\n${m.text}\n${m.facts.map((f) => `${f.id}|${f.label}|${f.value}`).join("\n")}`;
     setVerified((await sha256Hex(body)) === m.hash ? "Hash matches. This memo is unchanged." : "Hash does not match. This memo was edited.");
   }
-  function remove(id: string) { const n = list.filter((x) => x.id !== id); setList(n); saveMemos(address, n); setOpen(null); }
+  function remove(id: string) { const n = list.filter((x) => x.id !== id); setList(n); setOpen(null); saveMemos(address, n).catch((e) => setErr(e.message)); }
 
   return (
     <div className="cols">
@@ -35,7 +36,8 @@ export function Memos() {
           <h1 className="display" style={{ margin: "10px 0 0" }}>Saved <em>research.</em></h1>
         </Reveal>
 
-        {!list.length && <div className="empty">No memos yet. Run research and press Save memo.</div>}
+        {err && <div className="notice notice-error" role="alert">{err}</div>}
+        {!list.length && !err && <div className="empty">No memos yet. Run research and press Save memo.</div>}
         {list.length > 0 && (
           <div className="cards">
             {list.map((m, i) => (

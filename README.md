@@ -10,6 +10,7 @@
 | Live app | [gecko-analyst.vercel.app](https://gecko-analyst.vercel.app) |
 | Demo video (2 min) | [https://youtu.be/_KEOLxooqB0](https://youtu.be/_KEOLxooqB0) |
 | Repo | [github.com/Prasannaverse13/gecko-analyst](https://github.com/Prasannaverse13/gecko-analyst) |
+| Read a full memo with no wallet | [/sample](https://gecko-analyst.vercel.app/sample) (Bonk, real CoinGecko data, cached) |
 
 ## Screenshots
 
@@ -22,8 +23,9 @@
 - **Research**: pick a token and watch the CoinGecko calls stream in. The memo has tags like `[F3]`. Each tag opens the exact endpoint and value behind the number.
 - **Citation audit**: if the model invents a fact id, the app drops the AI memo and uses the rule based memo. Uncited numbers are flagged on screen.
 - **Why it moved**: a tool calling agent (search token, get evidence, get hourly moves) explains a price move. It says clearly that CoinGecko data cannot see news.
-- **Memos**: saved memos are hashed with sha256. One click anchors the hash on Solana with a Memo transaction.
-- **Agents**: optional Telegram delivery. Each wallet saves its own bot token and chat id in the UI. There are no Telegram env vars.
+- **Memos**: saved memos are stored on the server per wallet (Vercel KV / Upstash Redis) and hashed with sha256. One click anchors the hash on Solana with a Memo transaction.
+- **Agents**: optional Telegram delivery. Each wallet saves its own bot token and chat id in the UI. There are no Telegram env vars. The token is encrypted before it is stored.
+- **Public sample memo**: [`/sample`](https://gecko-analyst.vercel.app/sample) shows one full memo for Bonk, with working citations and the evidence ledger, built from real CoinGecko data and cached for up to 6 hours. No wallet needed. Running new research, saving memos and anchoring stay behind sign in.
 - Works without an AI key through a rule based memo.
 
 Sign in is MetaMask only (MetaMask Connect Solana). The wallet signs a Sign In With Solana message and the server checks it. Every dashboard has a **Disconnect wallet** button.
@@ -80,13 +82,16 @@ flowchart LR
 | AI model (any OpenAI compatible API) | Writes the memo and runs the Why it moved agent with tools. Optional | `src/lib/ai.ts`, `src/lib/memo.ts`, `src/lib/mover.ts` |
 | MetaMask Connect Solana | Sign in and signing the Memo transaction | `src/components/WalletProvider.tsx` |
 | Solana Memo program | Anchors the memo hash onchain | `src/app/api/analyst/anchor/route.ts`, `src/lib/rpc.ts` |
+| Vercel KV / Upstash Redis (REST) | Persistent storage for saved memos, Telegram settings and the cached sample memo | `src/lib/kv.ts`, `src/lib/memos-store.ts`, `src/app/api/analyst/memos/route.ts` |
 | Telegram Bot API | Sends a memo to your own chat. Each wallet saves its own token | `src/lib/telegram.ts`, `src/app/api/analyst/telegram/route.ts` |
 
 ## Proof it works
-- Live app, open it in any browser: https://gecko-analyst.vercel.app
-- Demo video with the real product running on live CoinGecko data: https://youtu.be/_KEOLxooqB0
+- Live app, open it in any browser: https://gecko-analyst.vercel.app. Checked on 6 Dec 2026.
+- Public sample memo, no wallet: https://gecko-analyst.vercel.app/sample. Checked on 6 Dec 2026 against a local production build of this code (built from live CoinGecko data in about 7 seconds, then served from cache in about 20 ms). Re-check the live URL after deploying.
+- Demo video with the real product running on live CoinGecko data: https://youtu.be/_KEOLxooqB0. Checked on 6 Dec 2026.
+- Memo anchor on Solana: ANCHOR_TX_URL (placeholder, to be filled with the Solana explorer link of a real memo anchor transaction before submission).
+- Server side storage: saved memos and Telegram settings were tested on 6 Dec 2026 against a local mock of the Upstash REST API (save, read back, per wallet separation, malformed memo dropped, Telegram token stored encrypted). They have **not** been tested against a real Vercel KV or Upstash database yet. See Known limits.
 - Screenshots above are taken from the running app. Data on screen comes from the CoinGecko API, with no mocked data in the main flow.
-- No real signed transaction is shown yet. See Known limits.
 
 ## Judging criteria map
 
@@ -100,7 +105,7 @@ flowchart LR
 
 ## What we built during the hackathon
 
-This project was started on 1 Dec 2026 inside the hackathon window. All code in this repo was written from that date.
+Built during the event window (1 to 15 Dec 2026), published to GitHub on 6 Dec 2026.
 
 ## Run it
 
@@ -129,15 +134,22 @@ Copy `.env.example` to `.env.local`. Never commit `.env.local`. The `.env.exampl
 | `AI_BASE_URL` | Default `https://api.openai.com/v1` |
 | `AI_MODEL` | Default `gpt-4o-mini` |
 | `SOLANA_RPC_URL` and `NEXT_PUBLIC_SOLANA_RPC_URL` | Optional Solana RPC |
+| `KV_REST_API_URL` and `KV_REST_API_TOKEN` | Persistent storage. Add Vercel KV or Upstash Redis from the Vercel Marketplace and both are set for you (`UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` also work). **Required in production**: without them saving memos and Telegram settings returns a clear error. Empty in local dev uses a git ignored `.data/kv.json` file |
 
 
 ## Known limits
 
-- Telegram settings and saved memos use a local file store (`.data/`). A host with no persistent disk (Vercel) needs a database first.
-- MetaMask sign in and the memo anchor transaction were tested by hand only on this app, not on a live deploy yet.
+- Saved memos and Telegram settings need a KV database (Vercel KV or Upstash Redis) set up on the host. The code is tested only against a mock of its REST API, not a real database. Memos that were saved earlier in a browser's local storage are uploaded to the server the first time that wallet opens Memos.
+- The public sample memo is cached in server memory (and in KV when it is set up) for 6 hours. If CoinGecko is down when it expires, the last good memo is shown, or an error if there is none yet.
 - AI memos depend on the model. The citation audit catches invented ids but cannot judge if a sentence is wise.
 - CoinGecko data cannot see news, so Why it moved only names drivers the data supports.
 
 ## Data and license
 
 Data provided by [CoinGecko API](https://www.coingecko.com/en/api). MIT license, see `LICENSE`.
+
+## Team
+
+| | |
+|---|---|
+| Prasannaram | GitHub [Prasannaverse13](https://github.com/Prasannaverse13) · X [@_iamrpr_](https://x.com/_iamrpr_) |
