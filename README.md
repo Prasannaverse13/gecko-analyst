@@ -2,13 +2,14 @@
 
 > Gecko Analyst helps Solana researchers get an AI memo where every claim cites the CoinGecko call behind it.
 
-**CoinGecko API x Superteam Earn Long Tail hackathon** | Track: **AI Agents**
+**CoinGecko API x Superteam Earn Long Tail hackathon** | Track: **AI Agents**  
+**Built with:** CoinGecko API (onchain), Solana, MetaMask Connect Solana, Next.js
 
 | | |
 |---|---|
-| Live app | TODO add Vercel link |
-| Demo video (3 min) | TODO add YouTube or Loom link |
-| Repo | TODO add GitHub link |
+| Live app | [gecko-analyst.vercel.app](https://gecko-analyst.vercel.app) |
+| Demo video (2 min) | [https://youtu.be/_KEOLxooqB0](https://youtu.be/_KEOLxooqB0) |
+| Repo | [github.com/Prasannaverse13/gecko-analyst](https://github.com/Prasannaverse13/gecko-analyst) |
 
 ## Screenshots
 
@@ -81,6 +82,12 @@ flowchart LR
 | Solana Memo program | Anchors the memo hash onchain | `src/app/api/analyst/anchor/route.ts`, `src/lib/rpc.ts` |
 | Telegram Bot API | Sends a memo to your own chat. Each wallet saves its own token | `src/lib/telegram.ts`, `src/app/api/analyst/telegram/route.ts` |
 
+## Proof it works
+- Live app, open it in any browser: https://gecko-analyst.vercel.app
+- Demo video with the real product running on live CoinGecko data: https://youtu.be/_KEOLxooqB0
+- Screenshots above are taken from the running app. Data on screen comes from the CoinGecko API, with no mocked data in the main flow.
+- No real signed transaction is shown yet. See Known limits.
+
 ## Judging criteria map
 
 | Criterion | How this project meets it |
@@ -93,14 +100,14 @@ flowchart LR
 
 ## What we built during the hackathon
 
-This project was started on 1 Dec 2026 inside the hackathon window. All code in this repo was written from that date. TODO confirm the first commit date matches.
+This project was started on 1 Dec 2026 inside the hackathon window. All code in this repo was written from that date.
 
 ## Run it
 
 Needs Node 20 or newer and a CoinGecko API key.
 
 ```bash
-git clone TODO-repo-url
+git clone https://github.com/Prasannaverse13/gecko-analyst.git
 cd gecko-analyst
 npm install
 cp .env.example .env.local   # then fill in the values
@@ -126,7 +133,7 @@ Copy `.env.example` to `.env.local`. Never commit `.env.local`. The `.env.exampl
 
 ## Known limits
 
-- Telegram settings and saved memos use a local file store (`.data/`). A host with no persistent disk (Vercel) needs a database first. TODO move to a database before the live deploy.
+- Telegram settings and saved memos use a local file store (`.data/`). A host with no persistent disk (Vercel) needs a database first.
 - MetaMask sign in and the memo anchor transaction were tested by hand only on this app, not on a live deploy yet.
 - AI memos depend on the model. The citation audit catches invented ids but cannot judge if a sentence is wise.
 - CoinGecko data cannot see news, so Why it moved only names drivers the data supports.
