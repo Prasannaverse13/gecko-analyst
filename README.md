@@ -36,13 +36,11 @@ Evidence is collected in `src/lib/facts.ts`. Every fact gets an id (F1, F2 and s
 | Endpoint | Used for |
 |---|---|
 | `/onchain/search/pools` | find a token by name or symbol |
-| `/onchain/networks/solana/tokens/{mint}` and `/info` | price, market cap, liquidity, GT Score, mint and freeze authority |
+| `/onchain/networks/solana/tokens/{mint}?include=top_pools` and `/info` | price, market cap, liquidity, top pool, GT Score, mint and freeze authority |
 | `/onchain/networks/solana/tokens/{mint}/top_holders` | holder concentration |
 | `/onchain/networks/solana/tokens/{mint}/trades` | buy and sell flow |
 | `/onchain/networks/solana/pools/{pool}/ohlcv/{timeframe}` | hourly candles for Why it moved |
-| `/onchain/networks/solana/tokens/multi/{mints}` | batch token data |
-| `/onchain/simple/networks/solana/token_price/{mints}` | prices |
-| `/onchain/wallets/{address}/balances` | wallet holdings |
+| `/onchain/networks/solana/tokens/multi/{mints}` | token lookup when a mint is pasted into search |
 
 The AI model only gets these facts. No data means no claim.
 
@@ -54,6 +52,34 @@ Scores and verdicts shown in the app are this app's own calculation. They are no
 - **Memo anchor**: `/api/analyst/anchor` builds an unsigned Solana Memo transaction (`src/lib/rpc.ts`). The text is `GeckoAnalyst1 <mint> <first 32 hex of sha256>`. The wallet signs and sends it. Only a hash goes onchain, not the memo.
 - All research targets Solana token mints.
 - Optional `SOLANA_RPC_URL` for sending.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  U["Researcher in browser"] -->|"Sign in with MetaMask"| W["MetaMask Solana wallet"]
+  U --> API["Next.js server routes"]
+  API --> F["facts.ts collects numbered facts"]
+  F -->|"onchain endpoints"| CG["CoinGecko API"]
+  F --> M["memo.ts and mover.ts"]
+  M -->|"facts only"| AI["AI model, optional"]
+  M -->|"citation audit"| API
+  API -->|"stream calls and memo"| U
+  API -->|"latest blockhash"| RPC["Solana RPC"]
+  API -->|"build memo tx"| W
+  W -->|"anchor sha256 hash"| S["Solana Memo"]
+  API -.->|"optional"| T["Telegram bot"]
+```
+
+## Integration details
+
+| Integration | What it does here | Where in code |
+|---|---|---|
+| CoinGecko API | Every fact and its fact id | `src/lib/cg.ts`, `src/lib/facts.ts` |
+| AI model (any OpenAI compatible API) | Writes the memo and runs the Why it moved agent with tools. Optional | `src/lib/ai.ts`, `src/lib/memo.ts`, `src/lib/mover.ts` |
+| MetaMask Connect Solana | Sign in and signing the Memo transaction | `src/components/WalletProvider.tsx` |
+| Solana Memo program | Anchors the memo hash onchain | `src/app/api/analyst/anchor/route.ts`, `src/lib/rpc.ts` |
+| Telegram Bot API | Sends a memo to your own chat. Each wallet saves its own token | `src/lib/telegram.ts`, `src/app/api/analyst/telegram/route.ts` |
 
 ## Judging criteria map
 
